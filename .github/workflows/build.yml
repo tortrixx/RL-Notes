@@ -50,6 +50,9 @@ jobs:
 
   release:
     needs: build
+    concurrency:
+      group: publish-latest
+      cancel-in-progress: false
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -64,6 +67,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
+          main_sha=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          if [ "$GITHUB_SHA" != "$main_sha" ]; then
+            echo "Skipping superseded build $GITHUB_SHA"
+            exit 0
+          fi
           gh release delete latest --yes --cleanup-tag 2>/dev/null || true
           gh release create latest RL-Notes.pdf \
             --target "${{ github.sha }}" \
