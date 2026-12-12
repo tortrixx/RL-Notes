@@ -42,7 +42,7 @@ jobs:
           compile_pdf tests/template.typ "$RUNNER_TEMP/sample.pdf"
           compile_pdf main.typ RL-Notes.pdf
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: RL-Notes
           path: RL-Notes.pdf
@@ -58,7 +58,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: RL-Notes
 
