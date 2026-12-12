@@ -1,4 +1,4 @@
-#import "@preview/ori:0.2.5": *
+#import "../template.typ": theorem
 
 = Policy Gradient
 
@@ -33,13 +33,17 @@
 
 评价指标 $J(theta)$ 可以是状态价值函数的期望值，也可以是动作价值函数的期望值，或者其他与策略性能相关的指标。论文中常用的评价指标有两种：
 
-- average state value: $ J(theta) & = bb(E)_(s~d_pi)[v_pi (s)] \
-           & = bb(E)[sum_(t=0)^infinity gamma^t R_(t+1)] $ <avg-state-value>
+- #block(breakable: false)[
+    average state value: $ J(theta) & = bb(E)_(s~d_pi)[v_pi (s)] \
+             & = bb(E)[sum_(t=0)^infinity gamma^t R_(t+1)] $ <avg-state-value>
+  ]
 
 表示在策略 $pi$ 下，智能体访问每个状态的概率分布为 $d_pi$，而 $v_pi (s)$ 是状态 $s$ 的价值函数。该指标衡量了在策略 $pi$ 下，智能体在所有可能状态中获得的平均价值。
 
-- average one-step reward: $ J(theta) & = bb(E)_(s~d_pi)[r_pi (s)] \
-           & = lim_(n -> oo) 1/n bb(E)[sum_(k=1)^n R_(t+k)] $ <avg-one-step-reward>
+- #block(breakable: false)[
+    average one-step reward: $ J(theta) & = bb(E)_(s~d_pi)[r_pi (s)] \
+             & = lim_(n -> oo) 1/n bb(E)[sum_(k=1)^n R_(t+k)] $ <avg-one-step-reward>
+  ]
 
 表示在策略 $pi$ 下，智能体访问每个状态的概率分布为 $d_pi$，而 $ r_pi (s)
 = sum_(a in cal(A)) pi(a | s) r(s, a)
@@ -67,9 +71,11 @@ $
 
   其中 $h(s, a, theta)$ 为网络给出的 logit；连续动作空间可用高斯策略（均值、方差由网络输出）。两者都保证概率恒正。
 
-- 由概率归一化 $sum_a pi_theta (a | s) = 1$ 对 $theta$ 求导可得
+- #block(breakable: false)[
+    由概率归一化 $sum_a pi_theta (a | s) = 1$ 对 $theta$ 求导可得
 
-  $ sum_a nabla_theta pi_theta (a | s) = 0 $
+    $ sum_a nabla_theta pi_theta (a | s) = 0 $
+  ]
 
   即“把概率质量从动作 $a$ 移走多少，就必须给其他动作补回多少”——推导中常用它消去多余项。
 
@@ -104,11 +110,13 @@ $
 + 状态与动作从哪里采？沿轨迹真实交互即可——状态按 $d_pi$ 出现、动作按 $pi_theta$ 采样，样本的分布恰好是期望里需要的 $d_pi times pi_theta$。
 + $q_pi (s_t, a_t)$ 怎么估计？从 $(s_t, a_t)$ 出发实际走一段，用得到的回报来估计。
 
-用样本 $(s_t, a_t)$ 与其价值估计 $q_t (s_t, a_t)$ 代入，得到随机梯度上升的更新律：
+#block(breakable: false)[
+  用样本 $(s_t, a_t)$ 与其价值估计 $q_t (s_t, a_t)$ 代入，得到随机梯度上升的更新律：
 
-$
-  theta_(t+1) = theta_t + alpha nabla_theta ln pi_theta (a_t | s_t) q_t (s_t, a_t)
-$
+  $
+    theta_(t+1) = theta_t + alpha nabla_theta ln pi_theta (a_t | s_t) q_t (s_t, a_t)
+  $
+]
 
 其中 $alpha$ 为学习率。$q_t$ 的不同估计方式，导出不同的算法：
 
@@ -120,7 +128,8 @@ $
 由于样本期望恰好等于真实梯度，随机梯度上升“平均而言”就是梯度上升。REINFORCE 的具体流程：
 
 + 初始化策略参数 $theta$。
-+ 用当前策略 $pi_theta$ 从初始状态采样一条完整轨迹 $s_0, a_0, r_1, s_1, a_1, r_2, dots, s_(T-1), a_(T-1), r_T$。
++ 用当前策略 $pi_theta$ 从初始状态采样一条完整轨迹 \
+  $s_0, a_0, r_1, s_1, a_1, r_2, dots, s_(T-1), a_(T-1), r_T$。
 + 对 $t = 0, 1, dots, T - 1$：计算回报 $G_t$，按上式更新参数。
 + 回到第 2 步，用更新后的策略重新采样，重复直至收敛。
 

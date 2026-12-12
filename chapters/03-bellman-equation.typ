@@ -1,4 +1,4 @@
-#import "@preview/ori:0.2.5": *
+#import "../template.typ": corollary, definition, theorem
 
 = Bellman Equation
 
@@ -58,8 +58,10 @@ $
 
 === Discounted Return vs. State Value
 
-- *Discounted Return*：在状态 $s$ 下，按照单个确定轨迹得到的 $G_t$ 值。
-- *State Value*：在状态 $s$ 下，如果存在多个可能的轨迹，则为这些轨迹对应 Discounted Return 的期望值。
+#block(breakable: false)[
+  - *Discounted Return*：在状态 $s$ 下，按照单个确定轨迹得到的 $G_t$ 值。
+  - *State Value*：在状态 $s$ 下，如果存在多个可能的轨迹，则为这些轨迹对应 Discounted Return 的期望值。
+]
 
 == Derivation of the Bellman Equation
 

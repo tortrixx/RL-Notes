@@ -3,35 +3,77 @@ name: Build PDF
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
-
-      # 字体已 vendored 在 fonts/(见 CLAUDE.md),无需再安装;--ignore-system-fonts
-      # 保证编译只依赖仓库内字体,与本地、typst.app 云端渲染一致
-      - name: Setup Typst
-        uses: typst-community/setup-typst@v5
         with:
-          cache-dependency-path: main.typ
+          persist-credentials: false
 
-      - name: Compile
-        # 固定为作者所在时区(UTC+8):封面日期取编译当日,UTC 下凌晨推送会印成"昨天"
+      - uses: typst-community/setup-typst@v5
+        with:
+          typst-version: '0.15.1'
+          cache-dependency-path: template.typ
+
+      - name: Compile notes and template sample
+        shell: bash
         env:
           TZ: Asia/Shanghai
-        run: typst compile --font-path fonts --ignore-system-fonts main.typ RL-Notes.pdf
+        run: |
+          set -euo pipefail
+          typst fonts --font-path fonts | grep -Fx 'Songti SC' || {
+            echo "::error::Songti SC is missing from the macOS runner"
+            exit 1
+          }
+          compile_pdf() {
+            typst compile --root . --font-path fonts --diagnostic-format short "$1" "$2" 2>&1 | tee "$RUNNER_TEMP/typst.log"
+            if grep -q 'warning:' "$RUNNER_TEMP/typst.log"; then
+              echo "::error::Typst reported warnings in $1"
+              exit 1
+            fi
+          }
+          compile_pdf tests/template.typ "$RUNNER_TEMP/sample.pdf"
+          compile_pdf main.typ RL-Notes.pdf
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: RL-Notes
+          path: RL-Notes.pdf
+          if-no-files-found: error
+
+  release:
+    needs: build
+    concurrency:
+      group: publish-latest
+      cancel-in-progress: false
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: RL-Notes
 
       - name: Publish release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
+          main_sha=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          if [ "$GITHUB_SHA" != "$main_sha" ]; then
+            echo "Skipping superseded build $GITHUB_SHA"
+            exit 0
+          fi
           gh release delete latest --yes --cleanup-tag 2>/dev/null || true
           gh release create latest RL-Notes.pdf \
+            --target "${{ github.sha }}" \
             --title "Latest build" \
             --notes "Auto-built from \`main\` by GitHub Actions"
