@@ -1,4 +1,4 @@
-#import "@preview/ori:0.2.5": *
+#import "../template.typ": definition
 
 = Basic Concepts
 

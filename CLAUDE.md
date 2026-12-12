@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-《强化学习的数学原理》(赵世钰课程)学习笔记,用 [Typst](https://typst.com) 编写,基于 [ori](https://github.com/OrangeX4/typst-ori) 0.2.5 模板(作者 OrangeX4)。渲染出的 PDF 通过 GitHub Actions 发布到 `latest` release,README 中的下载链接指向该 release。
+《强化学习的数学原理》课程笔记，使用 Typst 0.15.1 和仓库内的 template.typ。模板改编自 ori 0.2.5，保留 LICENSE-ori，直接依赖 Theorion 0.6.0。
 
 ## Build & verify
 
@@ -12,15 +12,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 typst compile --font-path fonts main.typ RL-Notes.pdf
 ```
 
-- 无测试/lint;编译零警告零错误即为通过(含 "unknown font family" 警告)。
+- CI 编译 main.typ 和 tests/template.typ，任何警告或错误均视为失败。
 - 正式构建使用 macOS 系统宋体 Songti SC，CI 在 macos-15 上检查该字体。不要将系统字体提交到仓库。其他平台的 Noto Serif SC 预览命令见 README，分页可能不同。
-- **裸 `typst compile main.typ` 会静默出错**:Typst **不搜索**项目里的 `fonts/` 子目录,必须显式 `--font-path fonts`。漏掉时项目字体全部失效、回退到本机系统字体——编译照样成功,只报 "unknown font family",还会把本机专有字体(如 macOS 的 `KaiTi`)嵌进 PDF,换台机器 / CI 上版式完全不同。**产物叫 `main.pdf` 而不是 `RL-Notes.pdf`,就是跑错命令的信号。**
+- 必须通过 `--font-path fonts` 加载仓库内的英文、代码和强调字体。
 - 修改后务必本地编译验证:`#definition`、`#figure`、公式、交叉引用等错误只在编译时暴露。
-- **提交/推送前先格式化,CI 会校验**:本地 `typstyle -i main.typ chapters/*.typ`(`brew install typstyle`,当前 v0.15.1);`.github/workflows/format.yml` 以 `typstyle --check` 把关。它只重排源码、**不改变渲染结果**(实测 250ppi 下逐页像素一致),因此独立成 workflow 而不阻断 PDF 发布。三个注意点:① **CI 钉的版本必须与本地一致**——版本不同会对同一文件给出不同结果,造成"本地通过、CI 报红"的假失败;② 缩进统一成 2 空格;③ `&=` 只在部分位置被规范化为 `& =`,两种写法共存是正常的,别手工来回改。已归档的 typstfmt(仅支持 Typst 0.10)勿用。
+- 提交前使用 `typstyle --check main.typ template.typ chapters/ tests/` 检查格式，CI 版本见 .github/workflows/format.yml。
 
 ## Architecture
 
-- **main.typ** — 唯一入口:导入 ori、全局样式(`#set heading` 编号、`math.equation` 编号、脚注/引用块样式)、按顺序 `#include` 章节、`#bibliography("refs.bib")`。新增章节需在此注册并加 `#pagebreak()`。
+- **main.typ** — 设置书名、作者、学期、章节和参考文献。章节之间加入 `#pagebreak()`。
+- **template.typ** — 维护字体、封面、目录、正文、公式、定理和代码样式。
 - **chapters/NN-topic.typ** — 章节内容。标题用英文(`= Introduction`、`== About this note`),正文用中文,语言风格简要明了。章节文件不继承 main.typ 的导入作用域。
 - **refs.bib** — BibTeX 文献。主参考书目在第一章用脚注全格式引用:`#footnote[#cite(<zhao2025RLBook>, form: "full", style: "chicago-notes")]`。
 - **fonts/** — vendored 字体(许可文件随附为 `LICENSE-*.txt`):IBM Plex Serif(7 个字形)+ IBM Plex Mono(4 个,OFL)、Noto Serif SC(静态 7 字重,OFL,取自 notofonts/noto-cjk `Serif2.003` 的 SubsetOTF,勿换成 Google 可变字体——默认实例是 ExtraLight)、AR PL UKai(文鼎中楷,`ARPLUKai.ttf`,Arphic Public License,来源 Debian `fonts-arphic-ukai` 的 ukai.ttc 拆出 CN 面——typst.app 不识别 `.ttc` 集合文件,必须用单文件 ttf;中文强调用楷体)、**代码字体** JetBrains Mono(4 个字形 Regular/Bold/Italic/BoldItalic,OFL)+ Maple Mono NF CN(`MapleMono-NF-CN-{Regular,Bold}.ttf`,OFL,21MB/字重;raw 块内中文回退用它)。**IBM Plex 的 Medium/SemiBold/SemiBoldItalic 必须用 TTF 版**(IBM/plex 仓库 `fonts/complete/ttf/`):对应 OTF 的家族名是缩写后缀 `Medm`/`SmBld`,Typst 无法归并进 "IBM Plex Serif" 家族,500/600 字重(标题页、定理框标题)会静默落到 Regular/Bold。正文及公式中文使用系统宋体，强调和代码字体单独设置。
@@ -29,13 +30,13 @@ typst compile --font-path fonts main.typ RL-Notes.pdf
 
 ## Typst gotchas (踩过的坑)
 
-- **没有 `**加粗**` 标记**:`**x**` 会被解析成空强调并报 "no text within stars" 警告,只渲染成普通文本。加粗一律用 `#strong[...]`,斜体用 `*...*`。
-- **章节内用 ori 函数需自己 import**:`#include` 的子文件不继承 main.typ 的作用域,需在章节文件顶部加 `#import "@preview/ori:0.2.5": *`。ori 0.2.5 经 Theorion 包提供定理环境:`#definition`、`#theorem`、`#proposition`、`#lemma`、`#corollary`、`#proof`、`#example`、`#assumption`、`#conclusion`、`#problem`、`#remark-block`,签名均为 `#env[标题][内容] <label>`(自动编号,可 `@标签` 交叉引用)。**语句放框内,解释文字放框外**——第三章约定:Bellman 方程用 `#theorem` 框、矩阵形式用 `#corollary` 框。
-- 代码字体在 main.typ 的 ori.with 之后通过 show raw 单独指定，英文用 JetBrains Mono，中文用 Maple Mono NF。
+- Typst 使用 `*粗体*` 和 `_强调_`。
+- 章节按需使用 `#import "../template.typ": definition, theorem, corollary`，调用示例见 tests/template.typ。
+- 模板中的 show raw 为代码指定 JetBrains Mono 和 Maple Mono NF。
 - **字体家族名末尾的 `CN` 会被 Typst 吃掉**:`MapleMono-NF-CN-Regular.ttf` 的 name 表 nameID 1 明明白白写着 `Maple Mono NF CN`,但 `typst fonts` 报出的家族名是 **`Maple Mono NF`**——Typst 会剥掉家族名末尾的 `CN` token(只剥 `CN`,大小写不敏感;`SC`/`TC`/`JP`/`KR`/`Hant` 以及非末尾位置的 `CN` 均原样保留)。**以 `typst fonts` 的输出为准**(`typst fonts --font-path fonts --ignore-system-fonts`);若按文件里的名字写成 `"Maple Mono NF CN"`,Typst 只报一条 "unknown font family" 警告然后静默回退——**回退到哪个字体取决于环境**(typst.app 用自带字体,裸编译用本机系统字体如 `KaiTi`),编译照样成功,只是字体悄悄不对,所以编译警告必须清零。
 - 正文字重保持默认 400，粗体使用 Songti SC Bold。
 - **`#show bibliography: none` 是有意为之**:隐藏参考文献列表但保留引用解析——文献全量信息已写在脚注里,不要删除该行。
-- **公式自动编号**:main.typ 设置了 `#set math.equation(numbering: "(1)")`,独立的 `$ ... $` 行即为编号公式。公式后可加标签 `$ ... $ <bellman-eq>` 供 `#ref(<bellman-eq>)` 交叉引用(第三章 Bellman 方程、矩阵形式已如此)。
+- **公式自动编号**:template.typ 设置了 `#set math.equation(numbering: "(1)")`,独立的 `$ ... $` 行即为编号公式。公式后可加标签 `$ ... $ <bellman-eq>` 供 `#ref(<bellman-eq>)` 交叉引用(第三章 Bellman 方程、矩阵形式已如此)。
 - **多行公式对齐**:多步推导用 `&` 作对齐点(等号对齐),行间用 `\` 换行;仅靠源码换行不会对齐等号。**`&=` 与 `& =` 渲染结果完全相同**,用哪种都行——但见 Build & verify 的 typstyle 条目:它会**在部分位置**把 `&=` 规范化成 `& =`,所以格式化后两种写法混着出现是正常的,不要手工来回改。示例:
   ```typst
   $

@@ -27,4 +27,4 @@ jobs:
           typstyle --version
 
       - name: Check formatting
-        run: typstyle --check main.typ chapters/
+        run: typstyle --check main.typ template.typ chapters/ tests/

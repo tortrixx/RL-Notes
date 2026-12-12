@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: github-pages
     # build 失败时不要部署旧 PDF
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.conclusion == 'success')
     steps:
       - name: Download PDF from release
         if: github.event_name == 'release'
