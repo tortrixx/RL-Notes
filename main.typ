@@ -30,9 +30,10 @@
 #let cover-date = datetime.today()
 
 // 封面页:自定义版式,替代 ori maketitle(勿把下方 maketitle 改回 true,会出现两页封面)。
-// 此处在 ori 作用域之外,手动套用同款字体栈(引用 default-font 常量,随 ori 换字体)。
+// 封面在 ori 作用域之外，与正文和公式共用中文字体。
+#let cjk-font = sys.inputs.at("cjk", default: "Songti SC")
 #set text(
-  font: ((name: default-font.main, covers: "latin-in-cjk"), default-font.cjk),
+  font: ((name: default-font.main, covers: "latin-in-cjk"), cjk-font),
   lang: "zh",
   region: "cn",
 )
@@ -56,8 +57,8 @@
   semester: "2026 秋",
   date: cover-date,
 
-  // 中文强调字体:ori 默认 "KaiTi"(专有字体,云端/CI 缺失),改用随项目分发的开源楷体(文鼎中楷)
-  font: (emph-cjk: "AR PL UKai"),
+  size: 12pt,
+  font: (cjk: cjk-font, math-cjk: cjk-font, emph-cjk: "AR PL UKai"),
 
   maketitle: false,
   makeoutline: true,
@@ -65,14 +66,21 @@
   media: "print",
 )
 
-#show raw: set text(size: 1.05em)
+#set page(margin: (x: 77pt, y: 57pt))
+#set par(leading: 0.78em, spacing: 1.15em)
+#show heading: set block(above: 1.1em, below: 0.7em)
+#show heading.where(level: 1): set text(size: 18pt)
+#show heading.where(level: 2): set text(size: 15pt)
+#show heading.where(level: 3): set text(size: 13pt)
+#show figure.caption: set text(size: 10.5pt)
+#show footnote.entry: set text(size: 9.5pt)
 
 // 代码字体:Latin 用 JetBrains Mono,中文回退 Maple Mono NF。
 // 须放在 ori.with 之后,整条覆盖其内置的 `show raw`(否则代码中文回退成正文宋体)。
 // 家族名是 "Maple Mono NF"——Typst 会剥掉末尾的 `CN`,写全名会报 unknown 并静默回退。
 #show raw: set text(
   font: ((name: "JetBrains Mono", covers: "latin-in-cjk"), "Maple Mono NF"),
-  size: 1.05em,
+  size: 0.95em,
 )
 
 #show quote: it => block(
@@ -96,7 +104,6 @@
 
 #include "chapters/09-policy-gradient.typ"
 
-#pagebreak()
 
 #show bibliography: none
 #bibliography("refs.bib")

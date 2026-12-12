@@ -10,12 +10,10 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
 
-      # 字体已 vendored 在 fonts/(见 CLAUDE.md),无需再安装;--ignore-system-fonts
-      # 保证编译只依赖仓库内字体,与本地、typst.app 云端渲染一致
       - name: Setup Typst
         uses: typst-community/setup-typst@v5
         with:
@@ -25,9 +23,22 @@ jobs:
         # 固定为作者所在时区(UTC+8):封面日期取编译当日,UTC 下凌晨推送会印成"昨天"
         env:
           TZ: Asia/Shanghai
-        run: typst compile --font-path fonts --ignore-system-fonts main.typ RL-Notes.pdf
+        run: |
+          if ! typst fonts --font-path fonts | grep -Fx 'Songti SC'; then
+            echo "::error::Songti SC is missing from the macOS runner"
+            exit 1
+          fi
+          typst compile --font-path fonts main.typ RL-Notes.pdf
+
+      - name: Upload preview
+        if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: RL-Notes
+          path: RL-Notes.pdf
 
       - name: Publish release
+        if: github.ref == 'refs/heads/main'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

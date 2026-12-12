@@ -9,10 +9,18 @@
 ## 编译
 
 ```bash
-typst compile --font-path fonts --ignore-system-fonts main.typ RL-Notes.pdf
+typst compile --font-path fonts main.typ RL-Notes.pdf
 ```
 
-> 字体已随仓库分发（`fonts/`），编译无需本地安装字体；`typst.app` 云端也会自动使用项目内的字体文件。
+正式 PDF 在 GitHub Actions 的 `macos-15` 上编译。封面、正文和公式中的中文使用系统宋体（Songti SC），英文使用 IBM Plex Serif，数学公式使用 New Computer Modern Math。可用 `typst fonts | grep -Fx "Songti SC"` 检查本机字体。宋体文件不随仓库分发。
+
+没有宋体时，可用仓库内的Noto Serif SC预览，换行和分页可能不同。
+
+```bash
+typst compile --font-path fonts --ignore-system-fonts --input "cjk=Noto Serif SC" main.typ RL-Notes.pdf
+```
+
+在 Actions 中手动运行 **Build PDF** 并选择非 main 分支，可下载该次构建的 PDF 预览，正式 Release 仅由 main 更新。
 
 ## 结构
 
